@@ -1,16 +1,18 @@
 """Load a sample set from ./sample_data. Each subfolder is one worker; file name prefix = slot
 (form*, aadhaar*, pan*, bank*/cheque*, photo*). Loose files in sample_data/ are treated as one set."""
-from .config import SAMPLE_DIR, SLOTS
+from .config import SAMPLE_DIR, DEMO_DIR, SLOTS
 
 EXT = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 
 
 def list_sets():
-    if not SAMPLE_DIR.exists():
-        return []
-    sets = [d for d in sorted(SAMPLE_DIR.iterdir()) if d.is_dir()]
-    if any(f.suffix.lower() in EXT for f in SAMPLE_DIR.iterdir() if f.is_file()):
-        sets.insert(0, SAMPLE_DIR)
+    sets = []
+    if SAMPLE_DIR.exists():
+        sets = [d for d in sorted(SAMPLE_DIR.iterdir()) if d.is_dir()]
+        if any(f.suffix.lower() in EXT for f in SAMPLE_DIR.iterdir() if f.is_file()):
+            sets.insert(0, SAMPLE_DIR)
+    if DEMO_DIR.exists():
+        sets += [d for d in sorted(DEMO_DIR.iterdir()) if d.is_dir()]
     return sets
 
 

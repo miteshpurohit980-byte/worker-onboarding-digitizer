@@ -4,7 +4,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 UPLOADS = ROOT / "uploads"
-SAMPLE_DIR = ROOT / "sample_data"
+SAMPLE_DIR = ROOT / "sample_data"      # your own local files (git-ignored)
+DEMO_DIR = ROOT / "demo_data"          # synthetic documents shipped with the repo
 DB_URL = f"sqlite:///{ROOT / 'workers.db'}"
 DICT_FILE = ROOT / "config" / "dictionaries.json"
 

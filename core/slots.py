@@ -5,7 +5,7 @@ KEYWORDS = {
     "aadhaar": ["uniqueidentification", "governmentofindia", "aadhaar", "uidai"],
     "pan": ["incometax", "permanentaccount"],
     "bank": ["ifsc", "a/c", "cheque", "payatpar"],
-    "form": ["bio-data", "biodata", "khushi"],
+    "form": ["bio-data", "biodata", "bio data"],
 }
 
 
@@ -20,7 +20,8 @@ def check(slot, img):
     """Returns a warning string, or '' when fine or unknown."""
     if slot not in KEYWORDS:
         return ""
-    guess, _ = guess_slot(img)
-    if guess and guess != slot:
+    guess, t = guess_slot(img)
+    own = sum(k in t for k in KEYWORDS[slot])
+    if guess and guess != slot and own == 0:   # warn only when nothing in the file matches its own slot
         return f"This file looks like a {guess} document, but it is in the {slot} slot."
     return ""
