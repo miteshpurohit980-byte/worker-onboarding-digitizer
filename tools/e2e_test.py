@@ -7,7 +7,7 @@ from streamlit.testing.v1 import AppTest
 from core import samples, pipeline
 from core.config import FIELDS, SLOTS
 
-folder = [f for f in samples.list_sets() if f.name == (sys.argv[1] if len(sys.argv) > 1 else "set3")][0]
+folder = [f for f in samples.list_sets() if f.name == (sys.argv[1] if len(sys.argv) > 1 else "demo_A_consistent")][0]
 paths = samples.load_set(folder); paths["form"] = []
 res = pipeline.process(paths); res["paths"] = {}
 at = AppTest.from_file(str(ROOT / "pages/1_Review.py"), default_timeout=90)
