@@ -1,0 +1,4 @@
+# Optional: handwriting model (microsoft/trocr-base-handwritten). Big download (about 1.5 GB), runs on CPU.
+# Install the CPU build of torch first to keep the download smaller:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+transformers

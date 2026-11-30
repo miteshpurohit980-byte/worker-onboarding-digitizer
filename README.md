@@ -1,1 +1,80 @@
-# Worker Onboarding Digitizer
+# Worker Onboarding Digitizer (proof of concept)
+
+A small Streamlit app that turns a new worker's paperwork into one reviewed record.
+An admin uploads a handwritten BIO-DATA form and any of: Aadhaar, PAN, cheque/passbook, photo.
+The app reads them, merges the values into one record, marks each field with an honest status,
+and the admin confirms or fixes the rest before saving.
+
+This is a demo for a small manufacturing company, **not an enterprise build**. It is human-in-the-loop:
+the aim is to cut typing time, not to remove the person. Free and local only: no paid APIs, no cloud OCR,
+no data leaves the machine.
+
+## What it does
+- Upload slots: Form, Aadhaar (several images), PAN, Bank document, Photo. A keyword check warns when a file
+  looks like it is in the wrong slot. "Load sample" fills the slots from `./sample_data` so the demo runs without uploading.
+- Printed documents: Aadhaar (QR first, OCR fallback, Verhoeff check, VID ignored and never stored), PAN
+  (format + checksum rules), cheque (IFSC, account number, holder name with trailing "S/O" removed, bank from IFSC).
+- Handwritten form: finds the ruled lines, maps the 16 rows to fields, crops each value, and runs a pluggable
+  recognizer (TrOCR by default if installed, otherwise Tesseract). If the line count is wrong it says
+  "layout not recognised" and does not guess.
+- Post-processing: digit-confusion fixes, date and mobile formats, dictionary snapping (editable JSON lists in
+  `config/dictionaries.json`), under-18 warning.
+- Merge engine: source priority per field (see `core/config.py`), cross-checks with rapidfuzz, shows conflicts.
+- Review page: field chips, source badge, source image or handwritten crop beside each field, photo panel
+  (live camera or upload), consent checkbox, save.
+- Worker list: search, filters, CSV export, detail view, Aadhaar masked by default.
+- Accuracy page: built from a correction log that stores no personal values.
+- Temp images are deleted when a record is saved or you press "Start over".
+
+## Field statuses (what they really mean)
+| Status | Meaning |
+|---|---|
+| verified | A real check passed: valid checksum/format **and** a second document agrees. |
+| needs_confirmation | Read by OCR/handwriting, or a check has not passed. Please confirm. |
+| manual | Typed by the admin. |
+| missing | Nothing found. |
+
+Names, addresses and other free text are never marked "verified" because no real check exists for them.
+The Aadhaar secure QR is decoded when found, but the UIDAI signature is **not** verified in this POC,
+so QR data is still "needs confirmation" unless another document agrees.
+
+## Run locally
+```bash
+python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+streamlit run app.py
+```
+Optional pieces:
+- **Tesseract** (fallback OCR and the "Tesseract" recognizer): Ubuntu `sudo apt install tesseract-ocr tesseract-ocr-hin`,
+  macOS `brew install tesseract tesseract-lang`, Windows: installer from UB Mannheim, tick Hindi.
+  The app runs without it: printed text then uses RapidOCR (pip-only).
+- **TrOCR handwriting model**: `pip install torch --index-url https://download.pytorch.org/whl/cpu` then
+  `pip install -r requirements-trocr.txt`. The model (about 1.3 GB) downloads once and is cached. It is slow on CPU
+  (about 3 seconds per field).
+- **Sample images**: put them under `sample_data/<any name>/`, named `form*`, `aadhaar*`, `pan*`, `bank*`, `photo*`.
+  `sample_data/`, `uploads/` and the database file are in `.gitignore` because real documents contain personal data.
+
+Command line check of the extractors: `python cli.py` (add `--no-form` to skip handwriting, `--set NAME` for one set).
+Tests: `pip install -r requirements-dev.txt && pytest`.
+
+## Architecture
+```
+ upload / Load sample
+        |
+   core/pipeline.py --> cleanup (page, cards, contrast)
+        |                 |
+        |        aadhaar.py  pan.py  cheque.py   form.py -> recognizers.py -> postprocess.py
+        |                 \\     |      /              \\
+        |                  candidates (value, source, confidence)
+        v                              |
+   photo.py (face crop)          merge.py (priority, cross-check, status)
+                                       |
+                              Review page (edit, confirm, consent)
+                                       |
+                      SQLite: workers, documents, field_values, corrections
+```
+
+## Known limits
+- Handwriting accuracy is limited. Digits are read much better than names and addresses; treat form values as suggestions.
+- Printed OCR can misread letters on poor photocopies; every OCR value stays "needs confirmation" unless another source agrees.
+- No login, roles, encryption, audit log or backups. A real deployment needs them (enterprise version, later).

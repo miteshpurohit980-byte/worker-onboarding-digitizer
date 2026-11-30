@@ -1,0 +1,31 @@
+"""End-to-end check: process a sample set (no handwriting), fill the rest by hand, save, view lists."""
+import sys, shutil
+from pathlib import Path
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from streamlit.testing.v1 import AppTest
+from core import samples, pipeline
+from core.config import FIELDS, SLOTS
+
+folder = [f for f in samples.list_sets() if f.name == (sys.argv[1] if len(sys.argv) > 1 else "set3")][0]
+paths = samples.load_set(folder); paths["form"] = []
+res = pipeline.process(paths); res["paths"] = {}
+at = AppTest.from_file(str(ROOT / "pages/1_Review.py"), default_timeout=90)
+at.session_state["batch"] = res
+at.run()
+assert not at.exception, at.exception
+filled = 0
+for key, *_ in FIELDS:
+    t = at.text_input(key=f"in_{key}")
+    if not t.value:
+        t.set_value("test"); filled += 1
+at.run()
+print("typed by hand:", filled, "| save disabled:", [b.disabled for b in at.button if b.label == "Save worker"])
+at.checkbox[0].check().run()
+btn = [b for b in at.button if b.label == "Save worker"][0]
+print("save enabled after consent:", not btn.disabled)
+btn.click().run()
+print("exceptions:", [e.value for e in at.exception], "| success:", [s.value for s in at.success])
+for p in ("pages/2_Workers.py", "pages/3_Accuracy.py"):
+    a = AppTest.from_file(str(ROOT / p), default_timeout=60).run()
+    print(p, "exceptions:", [e.value for e in a.exception])

@@ -1,0 +1,133 @@
+"""Unit tests. All data here is made up (invented numbers and names), nothing from real documents."""
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import numpy as np
+import cv2
+from stdnum import verhoeff
+from core import validators as V, merge, postprocess, aadhaar, pan, cheque, form
+from core.config import FORM_ROWS
+
+
+def fake_aadhaar(first11="23456789012"):
+    return first11 + verhoeff.calc_check_digit(first11)
+
+
+def test_aadhaar_checksum():
+    good = fake_aadhaar()
+    assert V.aadhaar(good)[0]
+    bad = good[:-1] + str((int(good[-1]) + 1) % 10)
+    assert not V.aadhaar(bad)[0]
+    assert V.aadhaar(good[:4] + " " + good[4:8] + " " + good[8:])[1] == good
+
+
+def test_digit_confusion_and_mobile():
+    assert V.mobile("98765 4321O")[1] == "9876543210"
+    assert V.mobile("5876543210")[0] is False      # must start 6-9
+    assert V.mobile("+919876543210")[1] == "9876543210"
+
+
+def test_dates_and_age():
+    assert V.parse_date("1-2-1990") == (True, "01/02/1990")
+    assert V.parse_date("12.08.2004")[1] == "12/08/2004"
+    assert V.parse_date("31/02/2000")[0] is False
+    assert V.age_years("01/01/2010", today=__import__("datetime").date(2026, 1, 1)) == 16
+    assert postprocess.age_warning("01/01/2020") == "Worker is under 18"
+
+
+def test_pan_ifsc_account():
+    assert V.pan("ABCPE1234F")[0]
+    assert not V.pan("ABCP12345F")[0]
+    assert V.ifsc("HDFC0001234")[0]
+    assert not V.ifsc("HDFC1001234")[0]
+    assert V.account("1234567890123")[0] and not V.account("12345")[0]
+
+
+def test_dictionary_snapping():
+    assert postprocess.snap("designation", "Helpher")[0] == "Helper"
+    assert postprocess.snap("marital_status", "Maried")[0] == "Married"
+    v, ok = postprocess.snap("department", "xyzzy qq")
+    assert not ok and v == "xyzzy qq"        # not snapped, raw text kept
+
+
+def test_aadhaar_ocr_parsing_ignores_vid():
+    num = fake_aadhaar()
+    text = f"Government of India\nRamesh Kumar\nDOB: 01/02/1990\nMALE\n{num[:4]} {num[4:8]} {num[8:]}\nVID: 1234 5678 9012 3456\n"
+    out = aadhaar.parse_ocr(text)
+    assert out["aadhaar_no"] == num
+    assert out["dob"] == "01/02/1990" and out["gender"] == "Male" and out["name"] == "Ramesh Kumar"
+    assert "1234" not in str(out)              # the VID is never kept
+
+
+def test_pan_parsing():
+    out = pan.parse("INCOME TAX DEPARTMENT\nABCPE1234F\nRAMESH KUMAR\nSURESH KUMAR\n01/02/1990\n")
+    assert out["pan_no"] == "ABCPE1234F" and out["name"] == "RAMESH KUMAR"
+    assert out["father_husband_name"] == "SURESH KUMAR" and out["dob"] == "01/02/1990"
+
+
+def test_cheque_parsing_strips_so():
+    out = cheque.parse("HDFC BANK\nRTGS/NEFT IFSC: HDFC0001234\nA/c. No. 12345678901234\nRAMESHSO\n")
+    assert out["ifsc"] == "HDFC0001234" and out["bank_name"] == "HDFC Bank"
+    assert out["account_no"] == "12345678901234" and out["account_holder"] == "RAMESH"
+
+
+def cand(field, value, source, conf=0.6):
+    return {"field": field, "value": value, "source": source, "source_document": source, "confidence": conf, "via": "ocr"}
+
+
+def test_merge_priority_and_verified():
+    num = fake_aadhaar()
+    f = merge.merge([cand("aadhaar_no", num, "aadhaar"), cand("aadhaar_no", num, "form"),
+                     cand("name", "Ramesh Kumar", "aadhaar"), cand("name", "Ramesh Kumar", "form")])
+    assert f["aadhaar_no"]["status"] == "verified"        # valid checksum AND a second source agrees
+    assert f["name"]["status"] == "needs_confirmation"    # names have no real check, never "verified"
+    assert f["designation"]["status"] == "missing"
+
+
+def test_merge_conflict_keeps_document_value():
+    f = merge.merge([cand("dob", "01/02/1990", "aadhaar"), cand("dob", "01/02/1999", "form")])
+    assert f["dob"]["value"] == "01/02/1990" and f["dob"]["source"] == "aadhaar"
+    assert f["dob"]["alternatives"] and f["dob"]["status"] == "needs_confirmation"
+
+
+def test_merge_invalid_aadhaar_flagged_and_loses_to_valid():
+    good = fake_aadhaar()
+    bad = good[:-1] + str((int(good[-1]) + 1) % 10)
+    f = merge.merge([cand("aadhaar_no", bad, "aadhaar"), cand("aadhaar_no", good, "form")])
+    assert f["aadhaar_no"]["value"] == good
+    f2 = merge.merge([cand("aadhaar_no", bad, "form")])
+    assert any("invalid Aadhaar" in n for n in f2["aadhaar_no"]["notes"])
+
+
+def test_merge_initials_name_match():
+    f = merge.merge([cand("name", "Ramesh Kumar Sharma", "aadhaar"), cand("name", "R K Sharma", "form")])
+    assert not f["name"]["alternatives"]
+
+
+def test_form_only_record_can_be_saved_once_required_fields_are_filled():
+    from core.config import FIELDS
+    f = merge.merge([cand("name", "Ramesh", "form")])
+    assert "designation" in merge.missing_required(f)
+    allk = {k: "x" for k, *_ in FIELDS}
+    assert merge.missing_required(merge.merge([cand("name", "Ramesh", "form")], manual=allk)) == []
+
+
+def make_form(n=16, tilt=0.0):
+    img = np.full((1600, 900, 3), 255, np.uint8)
+    for i in range(n):
+        y = 420 + i * 50
+        cv2.line(img, (250, y), (880, y + int(tilt * 630)), (60, 60, 60), 2)
+        cv2.putText(img, f"row {i}", (270, y - 8), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (200, 0, 0), 2)
+    return img
+
+
+def test_form_line_detection_and_wrong_count():
+    lines, _ = form.find_lines(make_form(16))
+    assert len(lines) == 16
+    cands, crops, msg = form.extract(make_form(11))
+    assert cands == [] and "Layout not recognised" in msg
+
+
+def test_unreadable_image_does_not_crash():
+    cands, crops, msg = form.extract(np.zeros((10, 10, 3), np.uint8))
+    assert cands == [] and msg

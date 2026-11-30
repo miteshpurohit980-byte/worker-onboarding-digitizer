@@ -1,0 +1,12 @@
+streamlit>=1.40
+sqlalchemy>=2.0
+pandas
+pillow
+rapidfuzz
+python-stdnum
+zxing-cpp
+pyaadhaar
+pytesseract
+rapidocr-onnxruntime
+opencv-python==4.10.0.84
+opencv-python-headless==4.10.0.84

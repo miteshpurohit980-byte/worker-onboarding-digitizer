@@ -1,0 +1,6 @@
+sample_data/
+uploads/
+*.db
+__pycache__/
+.pytest_cache/
+tmp/
