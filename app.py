@@ -32,10 +32,10 @@ st.markdown("---")
 c1, c2 = st.columns([3, 1])
 sets = samples.list_sets()
 with c1:
-    choice = st.selectbox("Sample sets (from ./sample_data)", sets, format_func=lambda p: p.name,
+    choice = st.selectbox("Sample sets (synthetic demo_data, plus your own ./sample_data)", sets, format_func=lambda p: p.name,
                           disabled=not sets, help="Loads the images in that folder so the demo runs without uploading.")
     if not sets:
-        st.info("No ./sample_data folder here. Put images in sample_data/<name>/ named form*, aadhaar*, pan*, bank*, photo*.")
+        st.info("No sample sets found. Put images in sample_data/<name>/ named form*, aadhaar*, pan*, bank*, photo*.")
 with c2:
     st.write("")
     st.write("")

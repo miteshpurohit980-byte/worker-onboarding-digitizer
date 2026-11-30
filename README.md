@@ -40,7 +40,7 @@ so QR data is still "needs confirmation" unless another document agrees.
 
 ## Run locally
 ```bash
-python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
+python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate (use Python 3.10 to 3.12)
 pip install -r requirements.txt
 streamlit run app.py
 ```
@@ -51,7 +51,8 @@ Optional pieces:
 - **TrOCR handwriting model**: `pip install torch --index-url https://download.pytorch.org/whl/cpu` then
   `pip install -r requirements-trocr.txt`. The model (about 1.3 GB) downloads once and is cached. It is slow on CPU
   (about 3 seconds per field).
-- **Sample images**: put them under `sample_data/<any name>/`, named `form*`, `aadhaar*`, `pan*`, `bank*`, `photo*`.
+- **Demo documents**: `demo_data/` holds synthetic documents (regenerate with `python tools/make_demo_data.py`). They show up in the Sample sets list. See `DEMO.md` for the demo script.
+- **Your own sample images**: put them under `sample_data/<any name>/`, named `form*`, `aadhaar*`, `pan*`, `bank*`, `photo*`.
   `sample_data/`, `uploads/` and the database file are in `.gitignore` because real documents contain personal data.
 
 Command line check of the extractors: `python cli.py` (add `--no-form` to skip handwriting, `--set NAME` for one set).
