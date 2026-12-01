@@ -131,3 +131,30 @@ def test_form_line_detection_and_wrong_count():
 def test_unreadable_image_does_not_crash():
     cands, crops, msg = form.extract(np.zeros((10, 10, 3), np.uint8))
     assert cands == [] and msg
+
+
+def test_dictionary_learning(tmp_path, monkeypatch):
+    """A new designation added once is matched exactly next time, with no 'not in list' flag."""
+    import json
+    from core import config, postprocess
+    d = tmp_path / "dictionaries.json"
+    d.write_text(json.dumps({"designation": ["Helper"], "department": [], "marital_status": [], "education": []}))
+    monkeypatch.setattr(config, "DICT_FILE", d)
+    cfg = config.FIELD_BY_KEY["designation"]
+    v, flags = postprocess.clean_field(cfg, "Quality Inspector")
+    assert flags == ["not in list, kept raw text"]
+    config.add_to_dictionary("designation", "Quality Inspector")
+    v, flags = postprocess.clean_field(cfg, "quality inspector")
+    assert (v, flags) == ("Quality Inspector", [])
+
+
+def test_login_roles():
+    from core import auth
+    assert auth.check("admin", "admin123") == "admin"
+    assert auth.check("HR", "hr123") == "staff"
+    assert auth.check("hr", "wrong") is None
+
+
+def test_required_fields_are_exactly_the_printed_form_rows():
+    from core.config import FIELDS, FORM_ROWS
+    assert {f[0] for f in FIELDS if f[3]} == set(FORM_ROWS)
