@@ -16,7 +16,8 @@ better with the optional TrOCR model (see README), but the demo works without it
 Run the tests as a sanity check: `pip install -r requirements-dev.txt` then `pytest` (15 tests pass).
 
 ## Click path
-1. **New worker** page. Say: "Today HR re-types every worker's documents by hand. This reads them and a person only confirms."
+0. Sign in as `admin` / `admin123` (staff user: `hr` / `hr123`, which has no Admin tab).
+1. **App** tab (top bar). Say: "Today HR re-types every worker's documents by hand. This reads them and a person only confirms."
 2. In **Sample sets** pick `demo_A_consistent`, click **Load sample**. Point at the five slots: form, Aadhaar, PAN, bank document, photo.
    Say: "In real use you upload photos or scans in these slots. A keyword check warns if a file is in the wrong slot."
 3. Click **Process**. While it runs: "It reads printed documents with OCR, tries the Aadhaar QR, and reads the handwritten form line by line."
@@ -26,7 +27,7 @@ Run the tests as a sanity check: `pip install -r requirements-dev.txt` then `pyt
    - Most other fields are **needs confirmation**: one source only, or OCR is unsure. Say: "We never claim more than we checked."
    - Fix a wrong value by typing over it. Add a missing field by hand. Tick consent, then **Save**. Save stays disabled until consent is ticked and every required field has a value.
 5. **Workers** page: the saved worker is listed. Download the CSV.
-6. **Back to New worker**, load `demo_B_dob_conflict`, process, open Review.
+6. **Back to the App tab**, load `demo_B_dob_conflict`, process, open Review.
    Talking point: **date of birth shows a conflict**. Aadhaar says 02/09/1998, PAN says 20/09/1998.
    Say: "Two official documents disagree. The system does not pick one silently. It keeps the higher priority source, flags the conflict and shows the other value, so a person decides."
    (On the real local samples one worker has the same kind of case: OCR misread the Aadhaar date and the PAN disagreed. Do not show real documents to a group.)

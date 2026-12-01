@@ -38,6 +38,23 @@ Names, addresses and other free text are never marked "verified" because no real
 The Aadhaar secure QR is decoded when found, but the UIDAI signature is **not** verified in this POC,
 so QR data is still "needs confirmation" unless another document agrees.
 
+## Using the app
+- **Login.** Demo users are in `config/users.json`: `admin` / `admin123` (sees the Admin tab) and `hr` / `hr123` (staff).
+  This is proof-of-concept login only: plain-text passwords in a file, no lockout, no encryption. A real deployment needs
+  hashed passwords or single sign-on before any real worker data goes in.
+- **Navigation.** Top bar: App, Review, Workers, Accuracy, and Admin (admins only). Layout is single column and stacks on a phone.
+- **Admin tab.** Engine info (printed text and handwriting engines), the "Start over" reset, and the dictionaries.
+- **Light and dark mode.** The app follows the device setting. Change it from the top right menu (three dots) > Settings > Theme,
+  or force one in `.streamlit/config.toml` (see the comments in that file).
+- **Required fields (marked *).** Exactly the fields printed on the BIO-DATA form: name, father/husband name, date of birth,
+  designation, department, joining date, marital status, nominee name, education, temporary and permanent address, mobile,
+  Aadhaar number, experience, current and expected salary. PAN, bank details and gender are optional.
+- **Temporary address.** Switch on "same as permanent address" and the temporary field is greyed out and copied.
+- **Dictionaries.** Designation, department, marital status and education are matched against lists in
+  `config/dictionaries.json`. When you type a value that is not in a list, a "Remember ..." box appears. Tick it and Save: the
+  value joins the list, and the next worker with the same value matches without a "not in list" warning. On a hosted app the file
+  resets when the app restarts, so keep the lists in the repo if you want them permanent.
+
 ## Run locally
 ```bash
 python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate (use Python 3.10 to 3.12)

@@ -10,9 +10,9 @@ Python, Streamlit (multi-page), SQLite via SQLAlchemy, local `uploads/` folder. 
 ## Layout
 ```
 app.py                  New worker page (upload slots, Load sample, Process)
-pages/1_Review.py       Review/edit: chips, source image beside each field, photo, consent, Save
-pages/2_Workers.py      Worker list, filters, CSV export, detail view (Aadhaar masked)
-pages/3_Accuracy.py     Accuracy from the correction log
+views/1_Review.py       Review/edit: chips, source image beside each field, photo, consent, Save
+views/2_Workers.py      Worker list, filters, CSV export, detail view (Aadhaar masked)
+views/3_Accuracy.py     Accuracy from the correction log
 core/config.py          Field config: required flags, source priority
 core/validators.py      Aadhaar (Verhoeff), PAN, IFSC, mobile, dates, age
 core/cleanup.py         Page/card detection, perspective, deskew, contrast
