@@ -46,3 +46,24 @@ def bgr_to_rgb(img):
 def mask_aadhaar(v):
     d = "".join(c for c in (v or "") if c.isdigit())
     return "XXXX XXXX " + d[-4:] if len(d) >= 4 else v
+
+
+MOBILE_CSS = """
+<style>
+/* Mobile first: roomy touch targets, no tiny text, less side padding on phones. Colours come from the
+   Streamlit theme, so this works in light and dark mode. */
+.stButton > button, .stDownloadButton > button, .stFormSubmitButton > button { min-height: 3rem; font-size: 1rem; }
+.stTextInput input, .stSelectbox div[data-baseweb="select"] { font-size: 16px; min-height: 2.75rem; }
+.stCheckbox label, .stToggle label { padding: 0.35rem 0; font-size: 1rem; }
+[data-testid="stFileUploaderDropzone"] { padding: 1rem; }
+@media (max-width: 640px) {
+  .block-container { padding: 1rem 0.8rem 4rem 0.8rem; }
+  h1 { font-size: 1.6rem !important; }
+  [data-testid="stHorizontalBlock"] { gap: 0.4rem; }
+}
+</style>
+"""
+
+
+def inject_css():
+    st.markdown(MOBILE_CSS, unsafe_allow_html=True)
