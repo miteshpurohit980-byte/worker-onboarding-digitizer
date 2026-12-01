@@ -50,15 +50,50 @@ def mask_aadhaar(v):
 
 MOBILE_CSS = """
 <style>
-/* Mobile first: roomy touch targets, no tiny text, less side padding on phones. Colours come from the
-   Streamlit theme, so this works in light and dark mode. */
-.stButton > button, .stDownloadButton > button, .stFormSubmitButton > button { min-height: 3rem; font-size: 1rem; }
-.stTextInput input, .stSelectbox div[data-baseweb="select"] { font-size: 16px; min-height: 2.75rem; }
+/* Mobile first. Colours come from the Streamlit theme, so this works in light and dark mode. */
+#MainMenu, [data-testid="stToolbar"] { visibility: hidden; }
+[data-testid="stHeader"] { background: transparent; height: 0; pointer-events: none; z-index: 1; }
+[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] { display: none; }
+.block-container { max-width: 760px; padding: 1.25rem 1rem 6.5rem 1rem; }
+h1 { font-size: 1.6rem !important; font-weight: 700 !important; letter-spacing: -0.01em; margin-bottom: 0.25rem; }
+h2, h3 { font-weight: 650 !important; margin-top: 1.25rem !important; }
+.stButton > button, .stDownloadButton > button, .stFormSubmitButton > button {
+  min-height: 3rem; font-size: 1rem; border-radius: 12px; font-weight: 600; }
+.stTextInput input, .stTextArea textarea, .stSelectbox div[data-baseweb="select"] { font-size: 16px; min-height: 2.75rem; }
 .stCheckbox label, .stToggle label { padding: 0.35rem 0; font-size: 1rem; }
-[data-testid="stFileUploaderDropzone"] { padding: 1rem; }
+[data-testid="stFileUploaderDropzone"] { padding: 1rem; border-radius: 12px; }
+[data-testid="stForm"], [data-testid="stExpander"], [data-testid="stVerticalBlockBorderWrapper"] { border-radius: 14px; }
+
+/* Navigation bar: bottom tab bar on phones, top bar on bigger screens. */
+.st-key-navbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000; padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom));
+  background: var(--background-color, #fff); border-top: 1px solid rgba(128,128,128,0.25); box-shadow: 0 -2px 12px rgba(0,0,0,0.06); }
+.st-key-navbar [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; gap: 0.25rem !important; max-width: 760px; margin: 0 auto; }
+.st-key-navbar [data-testid="stColumn"] { min-width: 0 !important; flex: 1 1 0 !important; }
+.st-key-navbar [data-testid="stElementContainer"], .st-key-navbar [data-testid="stPageLink"], .st-key-navbar [data-testid="stPageLink"] > div, .st-key-navbar a { width: 100% !important; }
+.st-key-navbar a { display: flex; justify-content: center; align-items: center; min-height: 3rem; padding: 0 0.25rem;
+  border-radius: 12px; text-decoration: none; font-size: 0.9rem; font-weight: 600; color: inherit; opacity: 0.65; }
+.st-key-navbar a p { font-size: 0.9rem; font-weight: 600; margin: 0; }
+.st-key-navbar a[aria-current="page"] { background: rgba(138,40,50,0.14); opacity: 1; }
+.st-key-navbar a[aria-current="page"] p { color: #8a2832; font-weight: 700; }
+@media (prefers-color-scheme: dark) { .st-key-navbar a[aria-current="page"] p { color: #f0a8b0; } }
+@media (min-width: 768px) {
+  .st-key-navbar { top: 0; bottom: auto; border-top: 0; border-bottom: 1px solid rgba(128,128,128,0.25); box-shadow: 0 2px 12px rgba(0,0,0,0.05); }
+  .block-container { padding-top: 5rem; padding-bottom: 3rem; }
+}
+.st-key-whoami { margin-bottom: 0.5rem; }
+.st-key-whoami [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; align-items: center; }
+.st-key-whoami [data-testid="stColumn"]:first-child { flex: 1 1 auto !important; min-width: 0 !important; }
+.st-key-whoami [data-testid="stColumn"]:last-child { flex: 0 0 7rem !important; min-width: 7rem !important; }
+.st-key-whoami .stButton > button { min-height: 2.25rem; font-size: 0.85rem; }
+
+/* Login: a centred card about 400px wide. */
+.st-key-logincard { max-width: 400px; margin: 8vh auto 0 auto; }
+.st-key-logincard [data-testid="stForm"] { padding: 1.25rem; box-shadow: 0 4px 20px rgba(0,0,0,0.06); }
+.st-key-logincard h1, .st-key-logincard [data-testid="stCaptionContainer"] { text-align: center; }
+
 @media (max-width: 640px) {
-  .block-container { padding: 1rem 0.8rem 4rem 0.8rem; }
-  h1 { font-size: 1.6rem !important; }
+  .block-container { padding: 1rem 0.8rem 6.5rem 0.8rem; }
+  h1 { font-size: 1.45rem !important; }
   [data-testid="stHorizontalBlock"] { gap: 0.4rem; }
 }
 </style>
