@@ -4,5 +4,10 @@
 # [theme]
 # base = "light"
 
+[theme]
+primaryColor = "#8a2832"
+font = "sans serif"
+baseRadius = "12px"
+
 [server]
 maxUploadSize = 20
