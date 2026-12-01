@@ -11,20 +11,20 @@ no data leaves the machine.
 
 ## What it does
 - Upload slots: Form, Aadhaar (several images), PAN, Bank document, Photo. A keyword check warns when a file
-  looks like it is in the wrong slot. "Load sample" fills the slots from `./sample_data` so the demo runs without uploading.
+  looks like it is in the wrong slot. "Try it with sample documents" reads a set from `demo_data/` or `./sample_data` so the demo runs without uploading.
 - Printed documents: Aadhaar (QR first, OCR fallback, Verhoeff check, VID ignored and never stored), PAN
   (format + checksum rules), cheque (IFSC, account number, holder name with trailing "S/O" removed, bank from IFSC).
 - Handwritten form: finds the ruled lines, maps the 16 rows to fields, crops each value, and runs a pluggable
-  recognizer (TrOCR by default if installed, otherwise Tesseract). If the line count is wrong it says
+  recognizer (RapidOCR by default, with TrOCR and Tesseract as alternatives). Free engines read real handwriting poorly, so each handwritten line is shown above its field to check or type. If the line count is wrong it says
   "layout not recognised" and does not guess.
 - Post-processing: digit-confusion fixes, date and mobile formats, dictionary snapping (editable JSON lists in
   `config/dictionaries.json`), under-18 warning.
-- Merge engine: source priority per field (see `core/config.py`), cross-checks with rapidfuzz, shows conflicts.
+- Merge engine: source priority per field (see `core/config.py`), the best available source wins each field. Disagreements are not flagged; the admin checks values.
 - Review page: field chips, source badge, source image or handwritten crop beside each field, photo panel
   (live camera or upload), consent checkbox, save.
 - Worker list: search, filters, CSV export, detail view, Aadhaar masked by default.
 - Accuracy page: built from a correction log that stores no personal values.
-- Temp images are deleted when a record is saved or you press "Start over".
+- Temp images are deleted when a record is saved or discarded, when a new one is read, and on log out.
 
 ## Field statuses (what they really mean)
 | Status | Meaning |
@@ -42,7 +42,7 @@ so QR data is still "needs confirmation" unless another document agrees.
 - **Login.** Demo users are in `config/users.json`: `admin` / `admin123` (sees the Admin tab) and `hr` / `hr123` (staff).
   This is proof-of-concept login only: plain-text passwords in a file, no lockout, no encryption. A real deployment needs
   hashed passwords or single sign-on before any real worker data goes in.
-- **Navigation.** Top bar: App, Review, Workers, Accuracy, and Admin (admins only). Layout is single column and stacks on a phone.
+- **Navigation.** Top bar: Upload, Review, Workers, Accuracy, and Admin (admins only). Full Aadhaar numbers and document images are shown to admins only. Layout is single column and stacks on a phone.
 - **Admin tab.** Engine info (printed text and handwriting engines), the "Start over" reset, and the dictionaries.
 - **Light and dark mode.** The app follows the device setting. Change it from the top right menu (three dots) > Settings > Theme,
   or force one in `.streamlit/config.toml` (see the comments in that file).
@@ -77,7 +77,7 @@ Tests: `pip install -r requirements-dev.txt && pytest`.
 
 ## Architecture
 ```
- upload / Load sample
+ upload / sample set
         |
    core/pipeline.py --> cleanup (page, cards, contrast)
         |                 |
@@ -85,7 +85,7 @@ Tests: `pip install -r requirements-dev.txt && pytest`.
         |                 \\     |      /              \\
         |                  candidates (value, source, confidence)
         v                              |
-   photo.py (face crop)          merge.py (priority, cross-check, status)
+   photo.py (face crop)          merge.py (priority, status)
                                        |
                               Review page (edit, confirm, consent)
                                        |

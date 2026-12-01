@@ -19,9 +19,9 @@ core/cleanup.py         Page/card detection, perspective, deskew, contrast
 core/ocr.py             Printed text: RapidOCR first, Tesseract fallback
 core/aadhaar.py pan.py cheque.py   Printed document extractors
 core/form.py            Handwritten form: lines -> 16 fields -> crops -> recognizer
-core/recognizers.py     Pluggable recognizers: TrOCR, Tesseract (add more in REGISTRY)
+core/recognizers.py     Pluggable recognizers: TrOCR, RapidOCR, Tesseract (add more in REGISTRY)
 core/postprocess.py     Digit fixes, date format, dictionary snapping, under-18 warning
-core/merge.py           Candidates -> one value per field, cross-checks, status
+core/merge.py           Candidates -> one value per field by source priority, status
 core/photo.py           Face crop + blur check
 core/pipeline.py        Runs everything on one batch
 core/samples.py         Load sample sets from ./sample_data
