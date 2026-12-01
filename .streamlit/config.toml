@@ -1,0 +1,8 @@
+# No base theme is set, so the app follows the device (light or dark).
+# Users can also switch in the app: top right menu > Settings > Theme.
+# To force one look for everyone, uncomment:
+# [theme]
+# base = "light"
+
+[server]
+maxUploadSize = 20
