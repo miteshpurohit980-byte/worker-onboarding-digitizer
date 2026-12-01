@@ -13,7 +13,7 @@ def list_sets():
             sets.insert(0, SAMPLE_DIR)
     if DEMO_DIR.exists():
         sets += [d for d in sorted(DEMO_DIR.iterdir()) if d.is_dir()]
-    return sets
+    return [d for d in sets if any(load_set(d).values())]   # skip folders with nothing named form*, aadhaar*, ...
 
 
 def load_set(folder):

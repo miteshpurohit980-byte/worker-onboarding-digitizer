@@ -10,9 +10,11 @@ from core.config import FIELDS, SLOTS
 folder = [f for f in samples.list_sets() if f.name == (sys.argv[1] if len(sys.argv) > 1 else "demo_A_consistent")][0]
 paths = samples.load_set(folder); paths["form"] = []
 res = pipeline.process(paths); res["paths"] = {}
-at = AppTest.from_file(str(ROOT / "views/review.py"), default_timeout=90)
+ADMIN = {"name": "admin", "role": "admin"}
+at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=90)
+at.session_state["user"] = ADMIN
 at.session_state["batch"] = res
-at.run()
+at.run().switch_page("views/review.py").run()
 assert not at.exception, at.exception
 filled = 0
 for key, *_ in FIELDS:
@@ -27,5 +29,7 @@ print("save enabled after consent:", not btn.disabled)
 btn.click().run()
 print("exceptions:", [e.value for e in at.exception], "| success:", [s.value for s in at.success])
 for p in ("views/workers.py", "views/accuracy.py"):
-    a = AppTest.from_file(str(ROOT / p), default_timeout=60).run()
+    a = AppTest.from_file(str(ROOT / "app.py"), default_timeout=60)
+    a.session_state["user"] = ADMIN
+    a.run().switch_page(p).run()
     print(p, "exceptions:", [e.value for e in a.exception])

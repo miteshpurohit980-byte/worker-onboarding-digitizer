@@ -36,7 +36,9 @@ def clear_temp():
     d = st.session_state.pop("tmpdir", None)
     if d:
         shutil.rmtree(d, ignore_errors=True)
-    st.session_state.pop("batch", None)
+    for k in list(st.session_state):   # per-worker state must never reach the next worker
+        if k.startswith(("in_", "learn_")) or k in ("batch", "same_addr", "use_camera", "photo_override"):
+            del st.session_state[k]
 
 
 def bgr_to_rgb(img):
