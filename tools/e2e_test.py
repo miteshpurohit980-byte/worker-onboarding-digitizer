@@ -10,7 +10,7 @@ from core.config import FIELDS, SLOTS
 folder = [f for f in samples.list_sets() if f.name == (sys.argv[1] if len(sys.argv) > 1 else "demo_A_consistent")][0]
 paths = samples.load_set(folder); paths["form"] = []
 res = pipeline.process(paths); res["paths"] = {}
-at = AppTest.from_file(str(ROOT / "pages/1_Review.py"), default_timeout=90)
+at = AppTest.from_file(str(ROOT / "views/review.py"), default_timeout=90)
 at.session_state["batch"] = res
 at.run()
 assert not at.exception, at.exception
@@ -21,11 +21,11 @@ for key, *_ in FIELDS:
         t.set_value("test"); filled += 1
 at.run()
 print("typed by hand:", filled, "| save disabled:", [b.disabled for b in at.button if b.label == "Save worker"])
-at.checkbox[0].check().run()
+[c for c in at.checkbox if c.label.startswith("Worker has given")][0].check().run()
 btn = [b for b in at.button if b.label == "Save worker"][0]
 print("save enabled after consent:", not btn.disabled)
 btn.click().run()
 print("exceptions:", [e.value for e in at.exception], "| success:", [s.value for s in at.success])
-for p in ("pages/2_Workers.py", "pages/3_Accuracy.py"):
+for p in ("views/workers.py", "views/accuracy.py"):
     a = AppTest.from_file(str(ROOT / p), default_timeout=60).run()
     print(p, "exceptions:", [e.value for e in a.exception])
