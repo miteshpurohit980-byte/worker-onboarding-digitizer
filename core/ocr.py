@@ -37,7 +37,7 @@ def available():
 
 
 def _rapid_text(img):
-    x = cv2.resize(img, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC) if max(img.shape[:2]) < 1500 else img
+    x = cv2.resize(img, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC) if max(img.shape[:2]) < 2000 else img   # phone and WhatsApp photos are ~1600px
     res, _ = _rapid()(x)
     if not res:
         return ""

@@ -130,6 +130,9 @@ def tight(clean, plain, min_ink=60):
     return cv2.copyMakeBorder(crop, 8, 8, 8, 8, cv2.BORDER_CONSTANT, value=255)
 
 
+LOW_CONFIDENCE = 0.8   # shortcut: one untuned threshold for every engine; tune it from the Accuracy page
+
+
 def extract(img, recognizer=None, progress=None):
     """Returns (candidates, crops_by_field, message). Never raises on bad images."""
     try:
@@ -155,6 +158,8 @@ def extract(img, recognizer=None, progress=None):
         text, conf = rec.recognize(t)
         val, flags = postprocess.clean_field(FIELD_BY_KEY[key], text)
         if val:
+            if conf < LOW_CONFIDENCE:   # puts the field under "Needs your attention" on the Review page
+                flags = flags + ["hard to read, compare with the image"]
             cands.append({"field": key, "value": val, "source": "form", "source_document": "form",
                           "confidence": round(float(conf), 2), "via": rec.name, "flags": flags})
     msg = "" if rec else "No handwriting recognizer is installed. Crops are shown, type the values manually."

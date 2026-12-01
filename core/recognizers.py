@@ -1,4 +1,5 @@
 """Pluggable handwriting recognizers. To add an engine: subclass Recognizer, add to REGISTRY."""
+import re
 import cv2
 import numpy as np
 from . import ocr
@@ -19,7 +20,7 @@ class TesseractRecognizer(Recognizer):
     name = "tesseract"
 
     def available(self):
-        return ocr.available()
+        return ocr.lang() is not None   # needs the Tesseract binary itself; RapidOCR does not count
 
     def recognize(self, img):
         import pytesseract
@@ -70,12 +71,36 @@ class TrOCRRecognizer(Recognizer):
         return text.strip(), conf
 
 
-REGISTRY = {"trocr": TrOCRRecognizer, "tesseract": TesseractRecognizer}
+class RapidOCRRecognizer(Recognizer):
+    """The pip-only engine already used for printed text, run in recognition-only mode on one cropped line."""
+    name = "rapidocr"
+
+    def available(self):
+        return ocr._rapid() is not None
+
+    def recognize(self, img):
+        bgr = cv2.cvtColor(img, cv2.COLOR_GRAY2BGR) if img.ndim == 2 else img
+        try:
+            res, _ = ocr._rapid()(bgr, use_det=False, use_cls=False, use_rec=True)
+        except Exception:
+            return "", 0.0
+        if not res:
+            return "", 0.0
+        return strip_label(res[0][0]), float(res[0][1])
+
+
+def strip_label(text):
+    """Drop the tail of the printed label ("ame :") when the crop starts a little too early."""
+    return re.sub(r"^[A-Za-z /]{0,12}:\s*", "", text.strip())
+
+
+REGISTRY = {"trocr": TrOCRRecognizer, "rapidocr": RapidOCRRecognizer, "tesseract": TesseractRecognizer}
 
 
 def get(name=None):
-    """Default: TrOCR if installed, else Tesseract. Returns a recognizer or None."""
-    order = [name] if name else ["trocr", "tesseract"]
+    """Default: RapidOCR, else TrOCR, else Tesseract. Returns a recognizer or None.
+    On three real forms TrOCR was no more accurate than RapidOCR, invented words and was ~30x slower."""
+    order = [name] if name else ["rapidocr", "trocr", "tesseract"]
     for n in order:
         r = REGISTRY[n]()
         if r.available():

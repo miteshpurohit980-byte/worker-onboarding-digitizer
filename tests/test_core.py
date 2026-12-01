@@ -158,3 +158,22 @@ def test_login_roles():
 def test_required_fields_are_exactly_the_printed_form_rows():
     from core.config import FIELDS, FORM_ROWS
     assert {f[0] for f in FIELDS if f[3]} == set(FORM_ROWS)
+
+
+def test_tesseract_recognizer_needs_the_binary_not_just_rapidocr(monkeypatch):
+    from core import ocr, recognizers
+    monkeypatch.setattr(ocr, "lang", lambda: None)
+    monkeypatch.setattr(ocr, "engine", lambda: "rapidocr")
+    assert not recognizers.TesseractRecognizer().available()
+
+
+def test_rapidocr_recognizer_reads_a_line_and_drops_label_bleed():
+    from core import recognizers
+    assert recognizers.strip_label("ame :Vijay Sharma") == "Vijay Sharma"
+    assert recognizers.strip_label("12 Test Road") == "12 Test Road"
+    r = recognizers.RapidOCRRecognizer()
+    if not r.available():
+        return
+    img = np.full((60, 420, 3), 255, np.uint8)
+    cv2.putText(img, "9876543210", (10, 45), cv2.FONT_HERSHEY_SIMPLEX, 1.4, (0, 0, 0), 2)
+    assert r.recognize(img)[0] == "9876543210"
