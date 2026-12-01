@@ -61,4 +61,4 @@ if paths is not None:
         st.warning(w)
     found = sum(1 for v in res["fields"].values() if v["value"])
     st.success(f"Read {found} fields. Open the Review page to check and save.")
-    st.page_link("views/review.py", label="Go to Review", icon="➡️")
+    st.page_link("views/review.py", label="Go to Review")

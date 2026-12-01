@@ -85,7 +85,7 @@ with left:
         if st.session_state.get("selected") == key:
             show_source(key)
         for n in f["notes"]:
-            st.caption(("🔴 " if "invalid" in n or "Conflict" in n else "⚠️ ") + n)
+            st.caption(("Problem: " if "invalid" in n or "Conflict" in n else "Check: ") + n)
         if status == "missing" and not same:
             st.caption("Upload the document or type it.")
         if key in LEARN and val.strip() and val.strip().lower() not in [x.lower() for x in load_dictionaries()[key]]:
