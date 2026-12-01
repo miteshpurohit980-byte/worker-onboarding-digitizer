@@ -84,10 +84,19 @@ def test_merge_priority_and_verified():
     assert f["designation"]["status"] == "missing"
 
 
-def test_merge_conflict_keeps_document_value():
-    f = merge.merge([cand("dob", "01/02/1990", "aadhaar"), cand("dob", "01/02/1999", "form")])
+def test_best_source_wins_silently():
+    f = merge.merge([cand("dob", "01/02/1990", "aadhaar"), cand("dob", "01/02/1999", "form"),
+                     cand("name", "Ramesh Kumar", "aadhaar"), cand("name", "Rmesh Kmr", "form")])
     assert f["dob"]["value"] == "01/02/1990" and f["dob"]["source"] == "aadhaar"
-    assert f["dob"]["alternatives"] and f["dob"]["status"] == "needs_confirmation"
+    assert f["name"]["value"] == "Ramesh Kumar"
+    assert f["dob"]["notes"] == [] and f["name"]["notes"] == []
+
+
+def test_verified_ignores_a_misread_form_but_not_a_disagreeing_document():
+    dob = [cand("dob", "01/02/1990", "aadhaar"), cand("dob", "01/02/1990", "pan")]
+    assert merge.merge(dob + [cand("dob", "01/02/1999", "form")])["dob"]["status"] == "verified"
+    disputed = [cand("dob", "01/02/1990", "aadhaar"), cand("dob", "01/02/1999", "pan"), cand("dob", "01/02/1990", "form")]
+    assert merge.merge(disputed)["dob"]["status"] == "needs_confirmation"
 
 
 def test_merge_invalid_aadhaar_flagged_and_loses_to_valid():
@@ -97,11 +106,6 @@ def test_merge_invalid_aadhaar_flagged_and_loses_to_valid():
     assert f["aadhaar_no"]["value"] == good
     f2 = merge.merge([cand("aadhaar_no", bad, "form")])
     assert any("invalid Aadhaar" in n for n in f2["aadhaar_no"]["notes"])
-
-
-def test_merge_initials_name_match():
-    f = merge.merge([cand("name", "Ramesh Kumar Sharma", "aadhaar"), cand("name", "R K Sharma", "form")])
-    assert not f["name"]["alternatives"]
 
 
 def test_form_only_record_can_be_saved_once_required_fields_are_filled():
