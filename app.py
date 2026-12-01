@@ -1,8 +1,8 @@
-"""Entry point: login, top navigation, page routing. Run with: streamlit run app.py"""
+"""Entry point: login, navigation bar, page routing. Run with: streamlit run app.py"""
 import streamlit as st
 from core.ui import inject_css
 
-st.set_page_config(page_title="Worker Onboarding Digitizer", page_icon="📋", layout="wide",
+st.set_page_config(page_title="Worker Onboarding Digitizer", layout="wide",
                    initial_sidebar_state="collapsed")
 inject_css()
 
@@ -11,17 +11,26 @@ if not user:
     st.navigation([st.Page("views/login.py", title="Sign in")], position="hidden").run()
     st.stop()
 
-pages = [st.Page("views/app_page.py", title="App", icon="📋", default=True),
-         st.Page("views/review.py", title="Review", icon="✅"),
-         st.Page("views/workers.py", title="Workers", icon="👷"),
-         st.Page("views/accuracy.py", title="Accuracy", icon="📊")]
+pages = [st.Page("views/app_page.py", title="App", default=True),
+         st.Page("views/review.py", title="Review"),
+         st.Page("views/workers.py", title="Workers"),
+         st.Page("views/accuracy.py", title="Accuracy")]
 if user["role"] == "admin":   # staff users never get the Admin page
-    pages.append(st.Page("views/admin.py", title="Admin", icon="⚙️"))
-nav = st.navigation(pages, position="top")
+    pages.append(st.Page("views/admin.py", title="Admin"))
 
-who, out = st.columns([4, 1], vertical_alignment="center")
-who.caption(f"Signed in as **{user['name']}** ({user['role']})")
-if out.button("Log out", width="stretch"):
-    st.session_state.clear()
-    st.rerun()
+# Streamlit's built-in nav turns into a sidebar on phones, so we hide it and draw our own bar.
+# The bar is plain st.page_link buttons; CSS (core/ui.py) pins it to the bottom on phones and
+# to the top on larger screens.
+nav = st.navigation(pages, position="hidden")
+with st.container(key="navbar"):
+    for col, pg in zip(st.columns(len(pages), gap="small"), pages):
+        with col:
+            st.page_link(pg, label=pg.title)
+
+with st.container(key="whoami"):
+    who, out = st.columns([3, 1], vertical_alignment="center")
+    who.caption(f"Signed in as **{user['name']}** ({user['role']})")
+    if out.button("Log out", width="stretch", key="logout"):
+        st.session_state.clear()
+        st.rerun()
 nav.run()
