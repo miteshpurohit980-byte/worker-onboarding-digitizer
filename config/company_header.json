@@ -1,0 +1,5 @@
+{
+  "_help": "Company header at the top of the worker PDF. Leave name and logo empty for no header. 'default' is used for every worker. To use a different header per company, add the exact company name from companies.json under 'companies'. 'logo' is a file path inside the project, for example assets/logos/acme.png.",
+  "default": {"name": "", "logo": ""},
+  "companies": {}
+}
