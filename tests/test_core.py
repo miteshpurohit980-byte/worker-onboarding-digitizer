@@ -209,3 +209,40 @@ def test_pdf_has_all_sections_and_every_field_has_hindi():
     assert all(HI.get(k) for k in keys)            # and has a Hindi label
     pdf = build_pdf({k: "x" for k in keys}, {k: v["label"] for k, v in FIELD_BY_KEY.items()}, worker_id=1)
     assert pdf[:5] == b"%PDF-"
+
+
+def test_pdf_fits_one_page():
+    import re as _re
+    from core.config import FIELD_BY_KEY
+    from core.pdf import build_pdf, SECTIONS
+    keys = [k for _, _, ks in SECTIONS for k in ks]
+    long_vals = {k: ("Long synthetic value for layout testing, house number twelve, near the old banyan tree" * 2
+                     if "address" in k else "Synthetic %s" % k) for k in keys}
+    pdf = build_pdf(long_vals, {k: v["label"] for k, v in FIELD_BY_KEY.items()}, worker_id=7)
+    assert len(_re.findall(rb"/Type\s*/Page[^s]", pdf)) == 1  # exactly one page
+
+
+def test_resolve_header_default_and_override(tmp_path, monkeypatch):
+    import json
+    from core import pdf as pdfmod
+    # missing file -> no header
+    monkeypatch.setattr(pdfmod, "HEADER_FILE", tmp_path / "nope.json")
+    assert pdfmod.resolve_header("Anything") == {"name": "", "logo": ""}
+    # bad json -> no header
+    f = tmp_path / "bad.json"
+    f.write_text("{oops")
+    monkeypatch.setattr(pdfmod, "HEADER_FILE", f)
+    assert pdfmod.resolve_header() == {"name": "", "logo": ""}
+    # default applies to every company, per-company entry overrides it
+    f.write_text(json.dumps({"default": {"name": "Acme Group", "logo": ""},
+                             "companies": {"Acme East": {"name": "Acme East Ltd", "logo": "assets/logos/east.png"}}}))
+    assert pdfmod.resolve_header("Unknown Co") == {"name": "Acme Group", "logo": ""}
+    assert pdfmod.resolve_header("Acme East") == {"name": "Acme East Ltd", "logo": "assets/logos/east.png"}
+
+
+def test_shipped_company_header_config_is_valid():
+    import json
+    from core.pdf import HEADER_FILE, resolve_header
+    cfg = json.loads(HEADER_FILE.read_text())
+    assert isinstance(cfg.get("default"), dict) and isinstance(cfg.get("companies"), dict)
+    assert set(resolve_header("any company")) == {"name", "logo"}
