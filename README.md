@@ -49,8 +49,10 @@ so QR data is still "needs confirmation" unless another document agrees.
 - **Required fields (marked *).** Exactly the fields printed on the BIO-DATA form: name, father/husband name, date of birth,
   designation, department, joining date, marital status, nominee name, education, temporary and permanent address, mobile,
   Aadhaar number, experience, current and expected salary. PAN, bank details and gender are optional.
+- **Marital status.** A fixed dropdown: Married, Unmarried, Widowed (no free text). Handwriting is auto-mapped to one of
+  the three (English and Hindi words, typos included); when nothing matches, the admin picks from the dropdown.
 - **Temporary address.** Switch on "same as permanent address" and the temporary field is greyed out and copied.
-- **Dictionaries.** Designation, department, marital status and education are matched against lists in
+- **Dictionaries.** Designation, department and education are matched against lists in
   `config/dictionaries.json`. When you type a value that is not in a list, a "Remember ..." box appears. Tick it and Save: the
   value joins the list, and the next worker with the same value matches without a "not in list" warning. On a hosted app the file
   resets when the app restarts, so keep the lists in the repo if you want them permanent.
