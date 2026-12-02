@@ -45,7 +45,6 @@ def test_pan_ifsc_account():
 
 def test_dictionary_snapping():
     assert postprocess.snap("designation", "Helpher")[0] == "Helper"
-    assert postprocess.snap("marital_status", "Maried")[0] == "Married"
     v, ok = postprocess.snap("department", "xyzzy qq")
     assert not ok and v == "xyzzy qq"        # not snapped, raw text kept
 
@@ -246,3 +245,22 @@ def test_shipped_company_header_config_is_valid():
     cfg = json.loads(HEADER_FILE.read_text())
     assert isinstance(cfg.get("default"), dict) and isinstance(cfg.get("companies"), dict)
     assert set(resolve_header("any company")) == {"name", "logo"}
+
+
+def test_marital_status_maps_to_dropdown_values():
+    from core.postprocess import map_marital, clean_field
+    from core.config import FIELD_BY_KEY, MARITAL_OPTIONS
+    assert MARITAL_OPTIONS == ["Married", "Unmarried", "Widowed"]
+    assert map_marital("Married") == "Married"
+    assert map_marital("maried") == "Married"              # OCR typo
+    assert map_marital("UNMARRIED") == "Unmarried"         # checked before Married
+    assert map_marital("single") == "Unmarried"
+    assert map_marital("Widow") == "Widowed"
+    assert map_marital("\u0935\u093f\u0935\u093e\u0939\u093f\u0924") == "Married"        # विवाहित
+    assert map_marital("\u0905\u0935\u093f\u0935\u093e\u0939\u093f\u0924") == "Unmarried"   # अविवाहित
+    assert map_marital("\u0935\u093f\u0927\u0935\u093e") == "Widowed"          # विधवा
+    assert map_marital("xyzzy qq") == ""
+    v, flags = clean_field(FIELD_BY_KEY["marital_status"], "unmarrid")
+    assert v == "Unmarried" and not flags
+    v, flags = clean_field(FIELD_BY_KEY["marital_status"], "xyzzy qq")
+    assert v == "xyzzy qq" and flags                       # kept raw, admin picks from the dropdown
