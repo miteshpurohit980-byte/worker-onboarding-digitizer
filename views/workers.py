@@ -1,4 +1,4 @@
-"""Worker list: search, filters, CSV export, detail view."""
+"""Worker list: search, filters, CSV export, detail view. Full Aadhaar and documents are admin only."""
 import pandas as pd
 import streamlit as st
 from pathlib import Path
@@ -16,7 +16,9 @@ for fv in s.query(FieldValue).all():
     rows.setdefault(fv.worker_id, {})[fv.field] = fv
 workers = s.query(Worker).order_by(Worker.id.desc()).all()
 if not workers:
+    s.close()
     st.info("No saved workers yet.")
+    st.page_link("views/app_page.py", label="Add the first worker")
     st.stop()
 
 def value(f, k):
@@ -27,9 +29,9 @@ def value(f, k):
 
 
 recs = []
-for w in workers:
-    f = rows.get(w.id, {})
-    rec = {"id": w.id}
+for wk in workers:
+    f = rows.get(wk.id, {})
+    rec = {"id": wk.id}
     for k, *_ in FIELDS:
         rec[k] = mask_aadhaar(value(f, k)) if k == "aadhaar_no" else value(f, k)
     rec["incomplete"] = any(FIELD_BY_KEY[k]["required"] and not value(f, k) for k, *_ in FIELDS)
@@ -49,10 +51,15 @@ if unc:
     df = df[df.unconfirmed > 0]
 if rem:
     df = df[df.remark.isin(rem)]
+st.caption(f"{len(df)} of {len(recs)} workers")
 first = ["id", "name", "company", "remark", "designation", "mobile", "start_date", "end_date"]
-st.dataframe(df[first + [c for c in df.columns if c not in first]], width="stretch", hide_index=True)
+st.dataframe(df[first + [c for c in df.columns if c not in first]], width="stretch", hide_index=True,
+             column_config={"id": "No."})
 
-reveal = st.checkbox("Reveal full Aadhaar numbers (in export and detail)")
+admin = st.session_state.get("user", {}).get("role") == "admin"
+reveal = admin and st.checkbox("Show full Aadhaar numbers and documents (also in the export)")
+if not admin:
+    st.caption("Only admins can see full Aadhaar numbers and documents.")
 export = []
 for _, r in df.iterrows():
     f = rows.get(r["id"], {})
@@ -60,27 +67,29 @@ for _, r in df.iterrows():
 ex = pd.DataFrame(export)
 if not reveal and "aadhaar_no" in ex:
     ex["aadhaar_no"] = ex["aadhaar_no"].map(mask_aadhaar)
-st.download_button("Export CSV", ex.to_csv(index=False).encode(), "workers.csv", "text/csv")
+st.download_button("Export CSV", ex.to_csv(index=False).encode(), "workers.csv", "text/csv", width="stretch")
 
-st.markdown("---")
-pick = st.selectbox("Detail view", df["id"].tolist(), format_func=lambda i: f"#{i} {df[df.id == i].name.iloc[0]}") if len(df) else None
+st.divider()
+pick = st.selectbox("Worker details", df["id"].tolist(), format_func=lambda i: f"#{i} {df[df.id == i].name.iloc[0]}") if len(df) else None
 if pick:
     f = rows.get(pick, {})
-    left, right = st.columns([2, 1])
-    with left:
-        for k, *_ in FIELDS:
-            v = value(f, k)
-            if k == "aadhaar_no" and not reveal:
-                v = mask_aadhaar(v)
-            st.markdown(f"**{FIELD_BY_KEY[k]['label']}:** {v or '-'} " + (chip(f[k].status) if k in f else ""), unsafe_allow_html=True)
-    docs = s.query(Document).filter_by(worker_id=pick).all()
+    docs = [d for d in s.query(Document).filter_by(worker_id=pick).all() if Path(d.path).exists()]
+    for d in docs:
+        if d.type == "photo_final":
+            st.image(d.path, width=160)
     photo = next((d.path for d in docs if d.type == "photo_final"), None)
-    pdf_vals = {k: value(f, k) for k, *_ in FIELDS}
-    st.download_button("Print (download PDF)", build_pdf(pdf_vals, {k: FIELD_BY_KEY[k]["label"] for k in FIELD_BY_KEY},
-                                                           photo, pick, mask=None if reveal else mask_aadhaar),
+    st.download_button("Print (download PDF)",
+                       build_pdf({k: value(f, k) for k, *_ in FIELDS}, {k: c["label"] for k, c in FIELD_BY_KEY.items()},
+                                 photo, pick, mask=None if reveal else mask_aadhaar),
                        f"worker_{pick}.pdf", "application/pdf", type="primary", width="stretch")
-    with right:
-        for d in docs:
-            if Path(d.path).exists():
-                st.image(d.path, caption=d.type)
+    for k, *_ in FIELDS:
+        v = value(f, k)
+        if k == "aadhaar_no" and not reveal:
+            v = mask_aadhaar(v)
+        st.markdown(f"**{FIELD_BY_KEY[k]['label']}:** {v or '-'} " + (chip(f[k].status) if k in f else ""), unsafe_allow_html=True)
+    if reveal:   # the document images show the full Aadhaar number, so they follow the same rule
+        with st.expander("Documents"):
+            for d in docs:
+                if d.type != "photo_final":
+                    st.image(d.path, caption=d.type)
 s.close()
