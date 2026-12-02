@@ -4,13 +4,13 @@ import cv2
 import numpy as np
 import streamlit as st
 from core import merge, postprocess, validators as V
-from core.config import FIELDS, FIELD_BY_KEY, UPLOADS, REMARKS, add_to_dictionary, load_companies, load_dictionaries
+from core.config import FIELDS, FIELD_BY_KEY, UPLOADS, REMARKS, MARITAL_OPTIONS, add_to_dictionary, load_companies, load_dictionaries
 from core.employment import end_reached, effective_remark
 from core.db import session, Worker, Document, FieldValue, Correction
 from core.ui import chip, badge, EXPLAIN, clear_temp, bgr_to_rgb
 from core.photo import crop_face
 
-LEARN = ("designation", "department", "marital_status", "education")
+LEARN = ("designation", "department", "education")
 
 st.title("Check and save")
 if "flash" in st.session_state:
@@ -95,6 +95,11 @@ def render(key):
             else:
                 st.selectbox(label, ["Company list coming soon"], disabled=True)
                 val = st.session_state["in_company"]
+        elif key == "marital_status":
+            opts = [""] + MARITAL_OPTIONS          # fixed list, no free text
+            if st.session_state["in_marital_status"] not in opts:
+                st.session_state["in_marital_status"] = ""     # unmapped OCR guess: admin picks from the dropdown
+            val = st.selectbox(label, opts, format_func=lambda x: x or "Select marital status", key="in_marital_status")
         elif key == "remark":
             left = end_reached(st.session_state["in_end_date"])
             val = st.selectbox(label, REMARKS, key="in_remark", disabled=left)
