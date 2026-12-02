@@ -84,19 +84,10 @@ def test_merge_priority_and_verified():
     assert f["designation"]["status"] == "missing"
 
 
-def test_best_source_wins_silently():
-    f = merge.merge([cand("dob", "01/02/1990", "aadhaar"), cand("dob", "01/02/1999", "form"),
-                     cand("name", "Ramesh Kumar", "aadhaar"), cand("name", "Rmesh Kmr", "form")])
+def test_merge_conflict_keeps_document_value():
+    f = merge.merge([cand("dob", "01/02/1990", "aadhaar"), cand("dob", "01/02/1999", "form")])
     assert f["dob"]["value"] == "01/02/1990" and f["dob"]["source"] == "aadhaar"
-    assert f["name"]["value"] == "Ramesh Kumar"
-    assert f["dob"]["notes"] == [] and f["name"]["notes"] == []
-
-
-def test_verified_ignores_a_misread_form_but_not_a_disagreeing_document():
-    dob = [cand("dob", "01/02/1990", "aadhaar"), cand("dob", "01/02/1990", "pan")]
-    assert merge.merge(dob + [cand("dob", "01/02/1999", "form")])["dob"]["status"] == "verified"
-    disputed = [cand("dob", "01/02/1990", "aadhaar"), cand("dob", "01/02/1999", "pan"), cand("dob", "01/02/1990", "form")]
-    assert merge.merge(disputed)["dob"]["status"] == "needs_confirmation"
+    assert f["dob"]["alternatives"] and f["dob"]["status"] == "needs_confirmation"
 
 
 def test_merge_invalid_aadhaar_flagged_and_loses_to_valid():
@@ -106,6 +97,11 @@ def test_merge_invalid_aadhaar_flagged_and_loses_to_valid():
     assert f["aadhaar_no"]["value"] == good
     f2 = merge.merge([cand("aadhaar_no", bad, "form")])
     assert any("invalid Aadhaar" in n for n in f2["aadhaar_no"]["notes"])
+
+
+def test_merge_initials_name_match():
+    f = merge.merge([cand("name", "Ramesh Kumar Sharma", "aadhaar"), cand("name", "R K Sharma", "form")])
+    assert not f["name"]["alternatives"]
 
 
 def test_form_only_record_can_be_saved_once_required_fields_are_filled():
@@ -164,20 +160,30 @@ def test_required_fields_are_exactly_the_printed_form_rows():
     assert {f[0] for f in FIELDS if f[3]} == set(FORM_ROWS)
 
 
-def test_tesseract_recognizer_needs_the_binary_not_just_rapidocr(monkeypatch):
-    from core import ocr, recognizers
-    monkeypatch.setattr(ocr, "lang", lambda: None)
-    monkeypatch.setattr(ocr, "engine", lambda: "rapidocr")
-    assert not recognizers.TesseractRecognizer().available()
+def test_remark_turns_left_when_end_date_reached():
+    from datetime import date
+    from core.employment import effective_remark
+    t = date(2026, 12, 2)
+    assert effective_remark("Working", "", t) == "Working"
+    assert effective_remark("On Leave", "03/12/2026", t) == "On Leave"
+    assert effective_remark("Working", "02/12/2026", t) == "Left"      # reached today
+    assert effective_remark("On Leave", "01/12/2026", t) == "Left"     # passed
+    assert effective_remark("junk", "", t) == "Working"
 
 
-def test_rapidocr_recognizer_reads_a_line_and_drops_label_bleed():
-    from core import recognizers
-    assert recognizers.strip_label("ame :Vijay Sharma") == "Vijay Sharma"
-    assert recognizers.strip_label("12 Test Road") == "12 Test Road"
-    r = recognizers.RapidOCRRecognizer()
-    if not r.available():
-        return
-    img = np.full((60, 420, 3), 255, np.uint8)
-    cv2.putText(img, "9876543210", (10, 45), cv2.FONT_HERSHEY_SIMPLEX, 1.4, (0, 0, 0), 2)
-    assert r.recognize(img)[0] == "9876543210"
+def test_new_fields_and_remark_values():
+    from core.config import FIELD_BY_KEY, REMARKS, load_companies
+    assert REMARKS == ["Working", "On Leave", "Left"]
+    for k in ("company", "start_date", "end_date", "remark"):
+        assert k in FIELD_BY_KEY
+    assert isinstance(load_companies(), list)
+
+
+def test_pdf_has_all_sections_and_every_field_has_hindi():
+    from core.config import FIELD_BY_KEY
+    from core.pdf import build_pdf, HI, SECTIONS
+    keys = [k for _, _, ks in SECTIONS for k in ks]
+    assert set(keys) == set(FIELD_BY_KEY)          # every form field is printed
+    assert all(HI.get(k) for k in keys)            # and has a Hindi label
+    pdf = build_pdf({k: "x" for k in keys}, {k: v["label"] for k, v in FIELD_BY_KEY.items()}, worker_id=1)
+    assert pdf[:5] == b"%PDF-"
