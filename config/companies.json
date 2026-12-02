@@ -1,0 +1,4 @@
+{
+  "_help": "Put the client companies in this list, for example [\"Company A\", \"Company B\"]. While it is empty the form shows a placeholder.",
+  "companies": []
+}
