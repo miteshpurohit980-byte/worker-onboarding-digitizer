@@ -54,6 +54,10 @@ so QR data is still "needs confirmation" unless another document agrees.
   `config/dictionaries.json`. When you type a value that is not in a list, a "Remember ..." box appears. Tick it and Save: the
   value joins the list, and the next worker with the same value matches without a "not in list" warning. On a hosted app the file
   resets when the app restarts, so keep the lists in the repo if you want them permanent.
+- **Company list and PDF header.** The Company dropdown on the Review form reads `config/companies.json`; an empty list shows
+  "Company list coming soon". The Workers tab prints each worker as a one-page PDF. The PDF's company header comes from
+  `config/company_header.json`: leave `name` and `logo` empty for no header, or set a `default` and per-company entries keyed
+  by the exact company name, so a real company name and logo drop in later without any code change.
 
 ## Run locally
 ```bash
