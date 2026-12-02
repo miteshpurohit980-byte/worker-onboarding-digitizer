@@ -67,6 +67,7 @@ STATUSES = ["verified", "needs_confirmation", "manual", "missing"]
 
 # Remark values (exactly three). "Left" is also set automatically once the End date is reached.
 REMARKS = ["Working", "On Leave", "Left"]
+MARITAL_OPTIONS = ["Married", "Unmarried", "Widowed"]   # fixed dropdown, no free text
 COMPANIES_FILE = ROOT / "config" / "companies.json"
 
 
