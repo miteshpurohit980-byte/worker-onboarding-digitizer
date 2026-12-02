@@ -17,7 +17,11 @@ FIELDS = [
     ("gender", "Gender", "text", False, None),
     ("designation", "Designation", "text", True, None),
     ("department", "Department", "text", True, None),
+    ("company", "Company", "select", False, None),
     ("joining_date", "Joining date", "date", True, "date"),
+    ("start_date", "Start date", "date", False, "date"),
+    ("end_date", "End date", "date", False, "date"),
+    ("remark", "Remark", "select", False, None),
     ("marital_status", "Marital status", "text", True, None),
     ("nominee_name", "Nominee name", "text", True, "name"),
     ("education", "Education", "text", True, None),
@@ -47,7 +51,7 @@ PRIORITY = {
     "pan_no": ["pan"],
     "bank_name": ["cheque"], "account_no": ["cheque"], "ifsc": ["cheque"], "account_holder": ["cheque"],
 }
-FORM_ONLY = ["designation", "department", "joining_date", "marital_status", "nominee_name",
+FORM_ONLY = ["company", "start_date", "end_date", "remark", "designation", "department", "joining_date", "marital_status", "nominee_name",
              "education", "temp_address", "mobile", "experience", "current_salary", "expected_salary"]
 for _k in FORM_ONLY:
     PRIORITY[_k] = ["form"]
@@ -59,6 +63,19 @@ FORM_ROWS = ["name", "father_husband_name", "dob", "designation", "department", 
 
 SLOTS = ["form", "aadhaar", "pan", "bank", "photo"]
 STATUSES = ["verified", "needs_confirmation", "manual", "missing"]
+
+
+# Remark values (exactly three). "Left" is also set automatically once the End date is reached.
+REMARKS = ["Working", "On Leave", "Left"]
+COMPANIES_FILE = ROOT / "config" / "companies.json"
+
+
+def load_companies():
+    """Edit config/companies.json to change the Company dropdown. An empty list shows a placeholder."""
+    try:
+        return [c for c in json.loads(COMPANIES_FILE.read_text()).get("companies", []) if c.strip()]
+    except (OSError, ValueError):
+        return []
 
 
 def load_dictionaries():
