@@ -1,16 +1,6 @@
-# Real worker documents and databases. Patterns without a leading slash cover every folder.
 sample_data/
 uploads/
 *.db
-*.sqlite
-tmp/
 __pycache__/
 .pytest_cache/
-
-# PHP
-.env
-.env.*
-!.env.example
-vendor/
-.phpunit.result.cache
-.phpunit.cache/
+tmp/
