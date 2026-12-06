@@ -16,4 +16,4 @@ with st.container(key="logincard"):
             st.rerun()
         else:
             st.error("Wrong username or password.")
-    st.caption("Demo build v1.1: the demo users are listed in the README.")
+    st.caption("Demo build: the demo users are listed in the README.")
