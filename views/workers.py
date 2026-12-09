@@ -1,4 +1,5 @@
 """Worker list: search, filters, CSV export, detail view. Full Aadhaar and documents are admin only."""
+import html
 import pandas as pd
 import streamlit as st
 from pathlib import Path
@@ -6,7 +7,7 @@ from core.db import session, Worker, FieldValue, Document
 from core.config import FIELDS, FIELD_BY_KEY
 from core.ui import chip, mask_aadhaar
 from core.employment import effective_remark
-from core.pdf import build_pdf
+from core.pdf import build_pdf, SECTIONS, FULL_WIDTH
 from core.config import REMARKS
 from core.attendance import parse_amount, save_field_values
 
@@ -41,11 +42,12 @@ for wk in workers:
     rec["unconfirmed"] = sum(1 for v in f.values() if v.status == "needs_confirmation")
     recs.append(rec)
 df = pd.DataFrame(recs)
-q = st.text_input("Search (name, mobile, designation, company)")
-c1, c2 = st.columns(2)
-inc = c1.checkbox("Only incomplete records")
-unc = c2.checkbox("Only records with unconfirmed fields")
-rem = st.multiselect("Remark", REMARKS, placeholder="All remarks")
+c1, c2 = st.columns([3, 2])
+q = c1.text_input("Search (name, mobile, designation, company)")
+rem = c2.multiselect("Remark", REMARKS, placeholder="All remarks")
+c3, c4 = st.columns(2)
+inc = c3.checkbox("Only incomplete records")
+unc = c4.checkbox("Only records with unconfirmed fields")
 if q:
     df = df[df.apply(lambda r: q.lower() in " ".join(map(str, r.values)).lower(), axis=1)]
 if inc:
@@ -57,7 +59,8 @@ if rem:
 st.caption(f"{len(df)} of {len(recs)} workers")
 first = ["id", "name", "company", "remark", "designation", "mobile", "start_date", "end_date"]
 st.dataframe(df[first + [c for c in df.columns if c not in first]], width="stretch", hide_index=True,
-             column_config={"id": "No."})
+             column_config={"id": "No.", "incomplete": "Incomplete", "unconfirmed": "Unconfirmed",
+                            **{k: c["label"] for k, c in FIELD_BY_KEY.items()}})   # real labels, not field keys
 
 admin = st.session_state.get("user", {}).get("role") == "admin"
 reveal = admin and st.checkbox("Show full Aadhaar numbers and documents (also in the export)")
@@ -77,10 +80,13 @@ pick = st.selectbox("Worker details", df["id"].tolist(), format_func=lambda i: f
 if pick:
     f = rows.get(pick, {})
     docs = [d for d in s.query(Document).filter_by(worker_id=pick).all() if Path(d.path).exists()]
-    for d in docs:
-        if d.type == "photo_final":
-            st.image(d.path, width=160)
     photo = next((d.path for d in docs if d.type == "photo_final"), None)
+    head_photo, head_text = st.columns([1, 3], vertical_alignment="center") if photo else (None, st.container())
+    if photo:
+        head_photo.image(photo, width=110)
+    with head_text:
+        st.subheader(value(f, "name") or f"Worker #{pick}")
+        st.caption(" · ".join(x for x in (value(f, "company"), value(f, "designation"), value(f, "remark")) if x))
     st.download_button("Print (download PDF)",
                        build_pdf({k: value(f, k) for k, *_ in FIELDS}, {k: c["label"] for k, c in FIELD_BY_KEY.items()},
                                  photo, pick, mask=None if reveal else mask_aadhaar),
@@ -96,11 +102,18 @@ if pick:
                 save_field_values(s, pick, new)
                 st.session_state.flash = f"Saved changes for worker #{pick}."
                 st.rerun()
-    for k, *_ in FIELDS:
-        v = value(f, k)
-        if k == "aadhaar_no" and not reveal:
-            v = mask_aadhaar(v)
-        st.markdown(f"**{FIELD_BY_KEY[k]['label']}:** {v or '-'} " + (chip(f[k].status) if k in f else ""), unsafe_allow_html=True)
+    for title, _hindi, keys in SECTIONS:   # the same four groups as the printed PDF
+        cells = []
+        for k in keys:
+            v = value(f, k)
+            if k == "aadhaar_no" and not reveal:
+                v = mask_aadhaar(v)
+            label, text = html.escape(FIELD_BY_KEY[k]["label"]), html.escape(v or "") or "&ndash;"   # typed text is escaped
+            cells.append(f'<div class="kv{" wide" if k in FULL_WIDTH else ""}"><span class="k">{label}</span>'
+                         f'<span class="v{"" if v else " e"}">{text} {chip(f[k].status) if k in f and v else ""}</span></div>')
+        with st.container(border=True):
+            st.markdown(f"**{title}**")
+            st.markdown('<div class="kvgrid">' + "".join(cells) + "</div>", unsafe_allow_html=True)
     if reveal:   # the document images show the full Aadhaar number, so they follow the same rule
         with st.expander("Documents"):
             for d in docs:

@@ -116,7 +116,7 @@ def render(key):
         for n in f["notes"]:
             st.caption(("Problem: " if "invalid" in n else "Check: ") + n)
         if has_source(key) and f["source"] != "form":
-            with st.popover("View source", width="stretch"):
+            with st.popover("View source"):
                 show_source(key)
         if key in LEARN and val.strip() and val.strip().lower() not in [x.lower() for x in load_dictionaries()[key]]:
             st.checkbox(f"Remember '{val.strip()}' as a {cfg['label'].lower()} for next time", key=f"learn_{key}",

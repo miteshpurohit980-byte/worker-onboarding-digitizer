@@ -54,3 +54,15 @@ def test_staff_cannot_reveal_aadhaar():
     assert not any("full Aadhaar" in c.label for c in staff.checkbox)
     assert not any("123412341234" in m.value for m in staff.markdown)
     assert any("full Aadhaar" in c.label for c in page("workers.py").checkbox)
+
+
+def test_worker_details_escape_typed_text():
+    s = db.session()
+    w = db.Worker(consent=True)
+    s.add(w)
+    s.flush()
+    s.add(db.FieldValue(worker_id=w.id, field="name", value="<img src=x onerror=alert(1)>", status="manual"))
+    s.commit()
+    s.close()
+    cards = [m.value for m in page("workers.py").markdown if "kvgrid" in m.value]
+    assert cards and not any("<img" in c for c in cards) and any("&lt;img" in c for c in cards)

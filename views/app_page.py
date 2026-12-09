@@ -13,16 +13,20 @@ if st.session_state.get("batch"):
     st.page_link("views/review.py", label="Continue checking it")
 
 companies = load_companies()   # edit config/companies.json
+if companies:
+    st.subheader("1. Choose the company")
 company = st.selectbox("Company", [""] + companies, format_func=lambda c: c or "Select company", key="up_company",
                        help="The company this worker is supplied to. Choose it first, then add the documents.") if companies else ""
 
+st.subheader("2. Add the documents" if companies else "Add the documents")
 LABELS = {"form": "BIO-DATA form (handwritten)", "aadhaar": "Aadhaar (front and back)",
           "pan": "PAN card", "bank": "Cheque or passbook", "photo": "Worker photo"}
 uploads = {}
-for i, slot in enumerate(SLOTS):
-    if i % 2 == 0:
-        row = st.columns(2)   # one row per pair, so a phone keeps the same order when they stack
-    uploads[slot] = row[i % 2].file_uploader(LABELS[slot], type=["jpg", "jpeg", "png", "webp"],
+with st.container(border=True):
+    for i, slot in enumerate(SLOTS):
+        if i % 2 == 0:
+            row = st.columns(2)   # one row per pair, so a phone keeps the same order when they stack
+        uploads[slot] = row[i % 2].file_uploader(LABELS[slot], type=["jpg", "jpeg", "png", "webp"],
                                                  accept_multiple_files=True, key=f"up_{slot}")
 read = st.button("Read documents", type="primary", width="stretch")
 

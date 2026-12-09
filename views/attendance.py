@@ -56,8 +56,9 @@ def today_view(s):
         st.info("No working workers to show. Add a worker on the Upload tab, or check the company filter.")
         return
     with st.container(key="atttable"):
-        for col, title in zip(st.columns(WIDTHS), ["No.", "Worker", "Date", "Day", "State", "In / Out", "Hours"]):
-            col.markdown(f"**{title}**")
+        with st.container(key="atthead"):
+            for col, title in zip(st.columns(WIDTHS), ["No.", "Worker", "Date", "Day", "State", "In / Out", "Hours"]):
+                col.markdown(f"**{title}**")
         for n, w in enumerate(workers, 1):
             wid = w["id"]
             r = get_day(s, wid, today)
@@ -98,7 +99,7 @@ def today_view(s):
 
 # ---------- one worker, one month ----------
 def month_view(s, wid):
-    st.button("Back to today's table", on_click=close_worker, width="stretch")
+    st.button("Back to today's table", on_click=close_worker, type="tertiary")
     f = {fv.field: fv.value for fv in s.query(FieldValue).filter_by(worker_id=wid)}
     st.subheader(f.get("name") or f"Worker #{wid}")
     if f.get("company"):
