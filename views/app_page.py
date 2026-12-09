@@ -2,7 +2,7 @@
 import shutil
 import streamlit as st
 from core import pipeline, samples
-from core.config import SLOTS
+from core.config import SLOTS, load_companies
 from core.ui import temp_dir, clear_temp
 
 st.title("New worker")
@@ -11,6 +11,10 @@ st.caption("Add whatever documents the worker brought; every one is optional. "
 if st.session_state.get("batch"):
     st.info("A record is waiting to be checked. Reading new documents replaces it.")
     st.page_link("views/review.py", label="Continue checking it")
+
+companies = load_companies()   # edit config/companies.json
+company = st.selectbox("Company", [""] + companies, format_func=lambda c: c or "Select company", key="up_company",
+                       help="The company this worker is supplied to. Choose it first, then add the documents.") if companies else ""
 
 LABELS = {"form": "BIO-DATA form (handwritten)", "aadhaar": "Aadhaar (front and back)",
           "pan": "PAN card", "bank": "Cheque or passbook", "photo": "Worker photo"}
@@ -56,11 +60,15 @@ def stage_uploads():
 
 if read and not any(uploads.values()):
     st.warning("Add at least one document first. To type everything by hand, open Review and start a blank record.")
+elif (read or (load and choice)) and companies and not company:
+    st.warning("Choose the company first.")
 elif read or (load and choice):
     clear_temp()   # nothing from the previous worker (values, photo, images) may carry over
     paths = stage_uploads() if read else stage_sample(samples.load_set(choice))
     bar = st.progress(0.0, text="Starting")
     res = pipeline.process(paths, progress=lambda f, t: bar.progress(min(f, 1.0), text=t))
     res["paths"] = paths
+    if company:
+        res["edits"] = {"company": company}   # Review starts with the company already chosen
     st.session_state.batch = res
     st.switch_page("views/review.py")

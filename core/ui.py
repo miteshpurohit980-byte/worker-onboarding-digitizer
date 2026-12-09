@@ -84,6 +84,16 @@ h2, h3 { font-weight: 650 !important; margin-top: 1.25rem !important; }
 .st-key-whoami [data-testid="stColumn"]:last-child { flex: 0 0 7rem !important; min-width: 7rem !important; }
 .st-key-whoami .stButton > button { min-height: 2.25rem; font-size: 0.85rem; }
 
+/* Attendance table: one row per worker. It keeps its columns on a phone and scrolls sideways instead of stacking. */
+.st-key-atttable { overflow-x: auto; padding-bottom: 0.5rem; }
+.st-key-atttable [data-testid="stHorizontalBlock"] { flex-wrap: nowrap !important; min-width: 680px; gap: 0.4rem !important; }
+.st-key-atttable [data-testid="stColumn"] { min-width: 0 !important; }
+[class*="st-key-attin_"] button { background: #1b7f3b; border-color: #1b7f3b; }
+[class*="st-key-attout_"] button { background: #c53030; border-color: #c53030; }
+[class*="st-key-attin_"] button:hover { background: #166a31; border-color: #166a31; }
+[class*="st-key-attout_"] button:hover { background: #a82727; border-color: #a82727; }
+[class*="st-key-attin_"] button p, [class*="st-key-attout_"] button p { color: #fff; }
+
 /* Login: a centred card about 400px wide. */
 .st-key-logincard { max-width: 400px; margin: 3vh auto 0 auto; }
 .st-key-logincard [data-testid="stForm"] { padding: 1.25rem; box-shadow: 0 4px 20px rgba(0,0,0,0.06); }
@@ -93,6 +103,10 @@ h2, h3 { font-weight: 650 !important; margin-top: 1.25rem !important; }
   .block-container { padding: 4.75rem 0.8rem 3rem 0.8rem; }
   h1 { font-size: 1.45rem !important; }
   [data-testid="stHorizontalBlock"] { gap: 0.4rem; }
+  /* Six tabs do not fit in one row on a phone: keep full labels and let the bar scroll sideways. */
+  .st-key-navbar [data-testid="stHorizontalBlock"] { overflow-x: auto; scrollbar-width: none; }
+  .st-key-navbar [data-testid="stColumn"] { flex: 1 0 4.8rem !important; min-width: 4.8rem !important; }
+  .st-key-navbar a, .st-key-navbar a p { font-size: 0.78rem; }
 }
 </style>
 """

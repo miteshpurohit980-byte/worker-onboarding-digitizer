@@ -1,6 +1,6 @@
 """SQLite via SQLAlchemy. Corrections never store personal values."""
 from datetime import datetime
-from sqlalchemy import create_engine, Column, Integer, String, Float, Boolean, DateTime, ForeignKey, Text
+from sqlalchemy import create_engine, Column, Integer, String, Float, Boolean, Date, DateTime, ForeignKey, Text, UniqueConstraint
 from sqlalchemy.orm import declarative_base, sessionmaker
 from .config import DB_URL
 
@@ -41,6 +41,26 @@ class Correction(Base):
     confidence = Column(Float)
     was_changed = Column(Boolean)
     timestamp = Column(DateTime, default=datetime.utcnow)
+
+
+class Attendance(Base):
+    """One row per worker per day. day_type is NULL until someone overrides the default (Sunday = Holiday).
+    Times are naive India time (see core/attendance.py)."""
+    __tablename__ = "attendance"
+    __table_args__ = (UniqueConstraint("worker_id", "day"),)   # a double tap can never make two rows
+    id = Column(Integer, primary_key=True)
+    worker_id = Column(Integer, ForeignKey("workers.id"), index=True)
+    day = Column(Date)
+    day_type = Column(String, nullable=True)
+    in_time = Column(DateTime, nullable=True)
+    out_time = Column(DateTime, nullable=True)
+
+
+class PaySetting(Base):
+    __tablename__ = "pay_settings"
+    worker_id = Column(Integer, ForeignKey("workers.id"), primary_key=True)
+    hours_per_day = Column(Float, default=8.0)
+    ot_multiplier = Column(Float, default=1.0)
 
 
 _engine = None

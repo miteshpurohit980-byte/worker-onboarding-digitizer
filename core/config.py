@@ -30,6 +30,8 @@ FIELDS = [
     ("mobile", "Mobile", "phone", True, "mobile"),
     ("aadhaar_no", "Aadhaar number", "number", True, "aadhaar"),
     ("pan_no", "PAN number", "text", False, "pan"),
+    ("pf_no", "PF number", "text", False, None),      # typed by the admin; no document carries it, no format check
+    ("esic_no", "ESIC number", "text", False, None),  # same
     ("bank_name", "Bank name", "text", False, None),
     ("account_no", "Account number", "number", False, "account"),
     ("ifsc", "IFSC", "text", False, "ifsc"),
@@ -55,6 +57,8 @@ FORM_ONLY = ["company", "start_date", "end_date", "remark", "designation", "depa
              "education", "temp_address", "mobile", "experience", "current_salary", "expected_salary"]
 for _k in FORM_ONLY:
     PRIORITY[_k] = ["form"]
+
+MANUAL_ONLY = ["pf_no", "esic_no"]   # no source document: shown in their own section on the Review page
 
 # The 16 handwritten rows, top to bottom (fixed template).
 FORM_ROWS = ["name", "father_husband_name", "dob", "designation", "department", "joining_date",

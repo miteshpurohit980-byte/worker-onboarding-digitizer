@@ -4,13 +4,14 @@ import cv2
 import numpy as np
 import streamlit as st
 from core import merge, postprocess, validators as V
-from core.config import FIELDS, FIELD_BY_KEY, UPLOADS, REMARKS, MARITAL_OPTIONS, add_to_dictionary, load_companies, load_dictionaries
+from core.config import FIELDS, FIELD_BY_KEY, UPLOADS, REMARKS, MARITAL_OPTIONS, MANUAL_ONLY, add_to_dictionary, load_companies, load_dictionaries
 from core.employment import end_reached, effective_remark
 from core.db import session, Worker, Document, FieldValue, Correction
 from core.ui import chip, badge, EXPLAIN, clear_temp, bgr_to_rgb
 from core.photo import crop_face
 
 LEARN = ("designation", "department", "education")
+COMPANY_REQUIRED = bool(load_companies())   # every worker belongs to a company once the list is set up
 
 st.title("Check and save")
 if "flash" in st.session_state:
@@ -84,7 +85,7 @@ def render(key):
             # the handwritten line right where you type, trimmed to the ink so it stays legible on a phone
             ink = crop.get("tight")
             st.image(bgr_to_rgb(ink if ink is not None else crop["raw"]), width="content")
-        label = cfg["label"] + (" *" if cfg["required"] else "")
+        label = cfg["label"] + (" *" if cfg["required"] or (key == "company" and COMPANY_REQUIRED) else "")
         if key == "company":
             companies = load_companies()   # edit config/companies.json to change this list
             if companies:
@@ -123,7 +124,7 @@ def render(key):
 
 
 # Grouping uses what was extracted, not what is typed, so a field never jumps while you edit it.
-order = [k for k, *_ in FIELDS]
+order = [k for k, *_ in FIELDS if k not in MANUAL_ONLY]
 order.remove("temp_address")
 order.insert(order.index("permanent_address") + 1, "temp_address")
 fix, check, rest = [], [], []
@@ -136,7 +137,7 @@ for key in order:
     else:
         rest.append(key)
 
-required = [k for k, *_ in FIELDS if FIELD_BY_KEY[k]["required"]]
+required = [k for k, *_ in FIELDS if FIELD_BY_KEY[k]["required"] or (k == "company" and COMPANY_REQUIRED)]
 filled = sum(1 for k in required if st.session_state[f"in_{k}"].strip())
 st.progress(filled / len(required), text=f"{filled} of {len(required)} required fields filled")
 with st.expander("What do the coloured labels mean?"):
@@ -155,6 +156,11 @@ if rest:
     with st.expander(f"Verified and optional fields ({len(rest)})"):
         for key in rest:
             render(key)
+
+st.subheader("PF and ESIC numbers")
+st.caption("Type these if the worker has them. They are not on any document.")
+for key in MANUAL_ONLY:
+    render(key)
 
 values = {k: st.session_state[f"in_{k}"] for k, *_ in FIELDS}
 edits.update(values)
@@ -206,7 +212,8 @@ for k in ("start_date", "end_date"):   # store dates as DD/MM/YYYY
 final["remark"]["value"] = effective_remark(final["remark"]["value"], final["end_date"]["value"])
 bad_dates = [FIELD_BY_KEY[k]["label"] for k in ("start_date", "end_date")
              if final[k]["value"] and not V.parse_date(final[k]["value"])[0]]
-missing = [FIELD_BY_KEY[k]["label"] for k, v in final.items() if FIELD_BY_KEY[k]["required"] and not v["value"]]
+missing = [FIELD_BY_KEY[k]["label"] for k, v in final.items()
+           if (FIELD_BY_KEY[k]["required"] or (k == "company" and COMPANY_REQUIRED)) and not v["value"]]
 unconfirmed = [k for k, v in final.items() if v["status"] == "needs_confirmation"]
 
 number = final["aadhaar_no"]["value"]

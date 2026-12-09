@@ -17,10 +17,14 @@ at.session_state["batch"] = res
 at.run().switch_page("views/review.py").run()
 assert not at.exception, at.exception
 filled = 0
-for key, *_ in FIELDS:
+for key, kind, *_ in [(f[0], f[2]) for f in FIELDS]:
+    if key in ("company", "marital_status", "remark"):
+        continue   # dropdowns, set below
     t = at.text_input(key=f"in_{key}")
     if not t.value:
-        t.set_value("test"); filled += 1
+        t.set_value("01/01/2026" if kind == "date" else "test"); filled += 1
+at.selectbox(key="in_company").set_value("ABC")
+at.selectbox(key="in_marital_status").set_value("Married")
 at.run()
 print("typed by hand:", filled, "| save disabled:", [b.disabled for b in at.button if b.label == "Save worker"])
 [c for c in at.checkbox if c.label.startswith("Worker has given")][0].check().run()

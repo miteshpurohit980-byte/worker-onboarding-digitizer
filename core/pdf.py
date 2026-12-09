@@ -21,7 +21,7 @@ HI = {
     "name": "पूरा नाम", "father_husband_name": "पिता / पति का नाम", "dob": "जन्म तिथि", "gender": "लिंग",
     "marital_status": "वैवाहिक स्थिति", "education": "शिक्षा", "mobile": "मोबाइल नंबर",
     "temp_address": "अस्थायी पता", "permanent_address": "स्थायी पता", "nominee_name": "नामांकित व्यक्ति का नाम",
-    "aadhaar_no": "आधार संख्या", "pan_no": "पैन नंबर",
+    "aadhaar_no": "आधार संख्या", "pan_no": "पैन नंबर", "pf_no": "पीएफ नंबर", "esic_no": "ईएसआईसी नंबर",
     "company": "कंपनी", "designation": "पद", "department": "विभाग", "joining_date": "ज्वाइनिंग की तारीख",
     "start_date": "प्रारंभ तिथि", "end_date": "समाप्ति तिथि", "remark": "टिप्पणी", "experience": "अनुभव",
     "current_salary": "वर्तमान वेतन", "expected_salary": "अपेक्षित वेतन",
@@ -30,14 +30,14 @@ HI = {
 SECTIONS = [
     ("Personal Details", "व्यक्तिगत विवरण", ["name", "father_husband_name", "dob", "gender", "marital_status",
                                               "education", "mobile", "nominee_name", "temp_address", "permanent_address"]),
-    ("ID Documents", "पहचान दस्तावेज़", ["aadhaar_no", "pan_no"]),
+    ("ID Documents", "पहचान दस्तावेज़", ["aadhaar_no", "pan_no", "pf_no", "esic_no"]),
     ("Employment Details", "रोजगार विवरण", ["company", "designation", "department", "joining_date", "start_date",
                                            "end_date", "remark", "experience", "current_salary", "expected_salary"]),
     ("Bank Details", "बैंक विवरण", ["bank_name", "account_no", "ifsc", "account_holder"]),
 ]
 REMARK_HI = {"Working": "कार्यरत", "On Leave": "अवकाश पर", "Left": "छोड़ दिया"}
 LABEL_EN = {"father_husband_name": "Father / Husband Name", "dob": "Date of Birth", "name": "Full Name",
-            "aadhaar_no": "Aadhaar Number", "pan_no": "PAN Number", "ifsc": "IFSC Code", "account_no": "Account Number"}
+            "aadhaar_no": "Aadhaar Number", "pan_no": "PAN Number", "pf_no": "PF Number", "esic_no": "ESIC Number", "ifsc": "IFSC Code", "account_no": "Account Number"}
 
 
 def resolve_header(company=""):

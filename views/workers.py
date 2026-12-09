@@ -8,8 +8,11 @@ from core.ui import chip, mask_aadhaar
 from core.employment import effective_remark
 from core.pdf import build_pdf
 from core.config import REMARKS
+from core.attendance import parse_amount, save_field_values
 
 st.title("Workers")
+if "flash" in st.session_state:
+    st.success(st.session_state.pop("flash"))
 s = session()
 rows = {}
 for fv in s.query(FieldValue).all():
@@ -82,6 +85,17 @@ if pick:
                        build_pdf({k: value(f, k) for k, *_ in FIELDS}, {k: c["label"] for k, c in FIELD_BY_KEY.items()},
                                  photo, pick, mask=None if reveal else mask_aadhaar),
                        f"worker_{pick}.pdf", "application/pdf", type="primary", width="stretch")
+    with st.expander("Edit salary, PF and ESIC numbers"):
+        new = {"current_salary": st.text_input("Current salary", value=value(f, "current_salary"), key=f"edsal_{pick}"),
+               "pf_no": st.text_input("PF number", value=value(f, "pf_no"), key=f"edpf_{pick}"),
+               "esic_no": st.text_input("ESIC number", value=value(f, "esic_no"), key=f"edesic_{pick}")}
+        if st.button("Save changes", key=f"edsave_{pick}", width="stretch"):
+            if new["current_salary"].strip() and parse_amount(new["current_salary"]) is None:
+                st.error("Enter the salary as a number.")
+            else:
+                save_field_values(s, pick, new)
+                st.session_state.flash = f"Saved changes for worker #{pick}."
+                st.rerun()
     for k, *_ in FIELDS:
         v = value(f, k)
         if k == "aadhaar_no" and not reveal:

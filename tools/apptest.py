@@ -14,6 +14,6 @@ def run(user=None):
 for label, user in [("signed out", None), ("staff", {"name": "hr", "role": "staff"}), ("admin", {"name": "admin", "role": "admin"})]:
     at = run(user)
     print(label, "exceptions:", [e.value for e in at.exception], "| title:", [t.value for t in at.title][:1])
-for f in ["views/app_page.py", "views/review.py", "views/workers.py", "views/accuracy.py", "views/admin.py"]:
+for f in ["views/app_page.py", "views/review.py", "views/workers.py", "views/attendance.py", "views/accuracy.py", "views/admin.py"]:
     at = run({"name": "admin", "role": "admin"}).switch_page(f).run()
     print(f, "exceptions:", [e.value for e in at.exception])

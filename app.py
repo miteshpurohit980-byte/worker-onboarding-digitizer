@@ -14,6 +14,7 @@ if not user:
 pages = [st.Page("views/app_page.py", title="Upload", default=True),
          st.Page("views/review.py", title="Review"),
          st.Page("views/workers.py", title="Workers"),
+         st.Page("views/attendance.py", title="Attendance"),
          st.Page("views/accuracy.py", title="Accuracy")]
 if user["role"] == "admin":   # staff users never get the Admin page
     pages.append(st.Page("views/admin.py", title="Admin"))

@@ -27,6 +27,7 @@ Run the tests as a sanity check: `pip install -r requirements-dev.txt` then `pyt
    - Most other fields are **needs confirmation**: one source only, or OCR is unsure. Say: "We never claim more than we checked."
    - Fix a wrong value by typing over it. Add a missing field by hand. Tick consent, then **Save**. Save stays disabled until consent is ticked and every required field has a value.
 5. **Workers** page: the saved worker is listed. Download the CSV.
+   Then the **Attendance** page: tap In and Out for a worker, tap the name for the month, and show the pay box.
 6. **Back to the Upload tab**, read `demo_B_dob_conflict`.
    Talking point: **the best source wins**. Aadhaar says 02/09/1998, PAN says 20/09/1998; the Aadhaar date is filled in.
    Say: "Each field takes its value from the most reliable document available, and a person checks it before saving."
